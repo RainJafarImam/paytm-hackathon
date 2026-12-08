@@ -10,8 +10,8 @@
 - Never use global Python or global `pip`.
 
 ## Gemini SDK
-- Always use the `google-genai` SDK (`from google import genai`) via the Interactions API (`client.interactions.create(...)`) with `gemini-4-hydrogen` as the default model (substituting legacy `gemini-2.5-flash`).
-- Never use the deprecated `google-generativeai` package or legacy `gemini-2.5-*` / `gemini-2.0-*` / `gemini-1.5-*` models.
+- Always use the `google-genai` SDK (`from google import genai`) via the Interactions API (`client.interactions.create(...)`) with `gemini-3.5-flash-lite` as the default model.
+- Never use the deprecated `google-generativeai` package or legacy `gemini-2.0-*` / `gemini-1.5-*` models.
 
 ## FinTech Context
 - Default to Indian FinTech conventions:

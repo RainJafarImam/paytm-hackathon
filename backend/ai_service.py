@@ -13,22 +13,31 @@ from pydantic import BaseModel, ValidationError
 ROOT_ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=ROOT_ENV_PATH)
 
-# Note: gemini-4-hydrogen replaces deprecated legacy gemini-2.5-flash.
-DEFAULT_MODEL = "gemini-4-hydrogen"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
 class AIServiceError(RuntimeError):
     """Raised when Gemini AI configuration or generation fails."""
 
 
+client: genai.Client | None = (
+    genai.Client()
+    if (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+    else None
+)
+
+
 def get_client() -> genai.Client:
-    """Create a Google GenAI client using GEMINI_API_KEY from the environment."""
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
+    """Return the persistent Google GenAI client, initializing it on first use."""
+    global client
+    if client is not None:
+        return client
+    if not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
         raise AIServiceError(
-            "GEMINI_API_KEY is not set. Add it to the root .env file before calling Gemini."
+            "GEMINI_API_KEY (or GOOGLE_API_KEY) is not set. Add it to the root .env file before calling Gemini."
         )
-    return genai.Client(api_key=api_key)
+    client = genai.Client()
+    return client
 
 
 def _build_generation_config(
@@ -43,19 +52,20 @@ def _build_generation_config(
     return config or None
 
 
-def generate_text(
+def _create_interaction(
     prompt: str,
     *,
     system_instruction: str | None = None,
     model: str = DEFAULT_MODEL,
     temperature: float | None = None,
     max_output_tokens: int | None = None,
-) -> str:
-    """Generate a plain-text response using the Google GenAI Interactions API."""
+    response_mime_type: str | None = None,
+    response_format: dict[str, Any] | None = None,
+):
     if not prompt or not prompt.strip():
         raise AIServiceError("Prompt must be a non-empty string.")
 
-    client = get_client()
+    genai_client = get_client()
     kwargs: dict[str, Any] = {
         "model": model,
         "input": prompt,
@@ -69,14 +79,35 @@ def generate_text(
     )
     if generation_config:
         kwargs["generation_config"] = generation_config
+    if response_mime_type:
+        kwargs["response_mime_type"] = response_mime_type
+    if response_format is not None:
+        kwargs["response_format"] = response_format
 
     try:
-        interaction = client.interactions.create(**kwargs)
+        return genai_client.interactions.create(**kwargs)
     except genai_errors.APIError as exc:
         raise AIServiceError(f"Gemini API error: {exc}") from exc
     except Exception as exc:
         raise AIServiceError(f"Unexpected error calling Gemini: {exc}") from exc
 
+
+def generate_text(
+    prompt: str,
+    *,
+    system_instruction: str | None = None,
+    model: str = DEFAULT_MODEL,
+    temperature: float | None = None,
+    max_output_tokens: int | None = None,
+) -> str:
+    """Generate a plain-text response using the Google GenAI Interactions API."""
+    interaction = _create_interaction(
+        prompt,
+        system_instruction=system_instruction,
+        model=model,
+        temperature=temperature,
+        max_output_tokens=max_output_tokens,
+    )
     text = interaction.output_text
     if not text:
         raise AIServiceError(
@@ -95,9 +126,6 @@ def generate_structured(
     max_output_tokens: int | None = None,
 ) -> dict[str, Any]:
     """Generate a structured JSON response conforming to a JSON Schema or Pydantic model."""
-    if not prompt or not prompt.strip():
-        raise AIServiceError("Prompt must be a non-empty string.")
-
     pydantic_model: type[BaseModel] | None = None
     if isinstance(response_schema, type) and issubclass(response_schema, BaseModel):
         pydantic_model = response_schema
@@ -109,30 +137,15 @@ def generate_structured(
             "response_schema must be a JSON Schema dict or a Pydantic BaseModel class."
         )
 
-    client = get_client()
-    kwargs: dict[str, Any] = {
-        "model": model,
-        "input": prompt,
-        "response_mime_type": "application/json",
-        "response_format": schema_dict,
-    }
-    if system_instruction:
-        kwargs["system_instruction"] = system_instruction
-
-    generation_config = _build_generation_config(
+    interaction = _create_interaction(
+        prompt,
+        system_instruction=system_instruction,
+        model=model,
         temperature=temperature,
         max_output_tokens=max_output_tokens,
+        response_mime_type="application/json",
+        response_format=schema_dict,
     )
-    if generation_config:
-        kwargs["generation_config"] = generation_config
-
-    try:
-        interaction = client.interactions.create(**kwargs)
-    except genai_errors.APIError as exc:
-        raise AIServiceError(f"Gemini API error: {exc}") from exc
-    except Exception as exc:
-        raise AIServiceError(f"Unexpected error calling Gemini: {exc}") from exc
-
     raw_text = interaction.output_text
     if not raw_text:
         raise AIServiceError(
