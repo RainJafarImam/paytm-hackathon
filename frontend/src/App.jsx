@@ -14,6 +14,14 @@ import {
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
 
+const API_PORT = (() => {
+  try {
+    return new URL(API_BASE_URL).port || '8000'
+  } catch {
+    return '8000'
+  }
+})()
+
 function StatusBadge({ ok, loading, okLabel, failLabel }) {
   if (loading) {
     return (
@@ -201,7 +209,7 @@ function App() {
               <p className="mt-1 text-xs text-amber-200/80">
                 Start the FastAPI server with{' '}
                 <code className="rounded bg-slate-900/80 px-1.5 py-0.5 font-mono text-amber-100">
-                  backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
+                  backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload --port {API_PORT}
                 </code>{' '}
                 from the repository root and click Refresh Status.
               </p>
