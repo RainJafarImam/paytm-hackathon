@@ -1,9 +1,12 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from dotenv import load_dotenv
+from pathlib import Path
 import os
 
-load_dotenv("../.env")
+from dotenv import load_dotenv
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+ROOT_ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(dotenv_path=ROOT_ENV_PATH)
 
 app = FastAPI(title="Paytm Hackathon API")
 
@@ -15,6 +18,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 @app.get("/health")
 def health():
-    return {"status": "ok", "gemini_key_loaded": bool(os.getenv("GEMINI_API_KEY"))}
+    return {
+        "status": "ok",
+        "gemini_key_loaded": bool(os.getenv("GEMINI_API_KEY")),
+    }
