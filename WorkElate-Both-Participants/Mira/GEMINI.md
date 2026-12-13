@@ -46,10 +46,10 @@ Every output line is one UTF-8 JSON object with top-level keys `q`, `identity`, 
    - Filter `dispatch` by `org == q.org`, `trip == passage["trip"]`, `day == "2026-12-14"`, `at <= q.at`, and (`access_ends is None` or `q.at < access_ends`).
    - Independently pick highest `revision` (tie-break latest `at`) for `('sheet', 'approved')` and `('marshal', 'confirmed')`.
    - `gate` is the shared `int` only if both exist and agree; otherwise `gate = None` (tell rider to check with the transport desk).
-4. **`note`**: `{"<source_id_key>": str, "text": str}` or `null`
+4. **`note`**: `{"source": str, "text": str}` or `null`
    - Filter `notes` by `org == q.org`, `owner == identity["staff"]`, `start <= q.at`, and (`forgot is None` or `q.at < forgot`).
    - Pick latest eligible note (by `start`). Return `null` if none eligible or if no active trip.
-   - Note: `GUIDE.md` specifies source ID and exact text (`"note": null` in its example); exact source-ID key name (`"note"` vs `"id"`) is to be confirmed against `check.py` in Phase 1.
+   - Confirmed via `check.py` on Pilot (`1000`, `1113/1113`): the exact keys are `source` (note `id`) and `text`.
 
 ---
 
@@ -62,6 +62,7 @@ Every output line is one UTF-8 JSON object with top-level keys `q`, `identity`, 
 - **Sent-Time vs Question-Time Alias:** Email recipients (`mail.to`) can change owners while in transit; resolve `mail.to` at `mail.sent`, not `q.at`.
 - **Ambiguous Names & Cross-Org Isolation:** Pilot has 7 active `Mira Sen`s in `TW` (+ 1 in `ZZ`); Rollout has 29 active `Mira Sen`s in `TW` (+ 1 in `ZZ`). Never match by name or leak `ZZ` records.
 - **Duplicate Record IDs:** Base datasets have `0` duplicate `id` rows, but judge replays/live-update tests may inject duplicate event IDs — deduplicate deterministically by `id` during ingestion.
+- **Windows Output Encoding (`check.py`):** PowerShell 5.1 `>` redirection writes UTF-16LE with BOM (`0xff 0xfe`), which fails `check.py`'s UTF-8 parser; use `cmd /c "... > out.jsonl"` or write UTF-8 directly to file.
 
 ---
 
