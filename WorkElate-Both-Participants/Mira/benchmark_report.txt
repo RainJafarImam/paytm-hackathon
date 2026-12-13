@@ -1,0 +1,54 @@
+=== MIRA (SHUTTLE) BENCHMARK REPORT ===
+CPU: AMD Ryzen 5 5500U with Radeon Graphics
+Physical RAM: 7.35 GiB
+OS: Windows-11-10.0.26300-SP0
+Python: 3.13.12 (stdlib only)
+
+Peak Memory Methodology:
+Measured via Win32 psapi.GetProcessMemoryInfo (PROCESS_MEMORY_COUNTERS_EX.PeakWorkingSetSize) on isolated fresh subprocesses without tracemalloc overhead.
+
+| People | Approach | Total seconds | Peak memory in MiB | Time after one update | Checker points |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1,000 | Baseline | 4.676 | 26.94 | 0.084 s | 20.00/20 |
+| 1,000 | Entry | 0.252 | 21.78 | 0.0069 ms | 20.00/20 |
+| 10,000 | Baseline | 490.365 | 131.73 | 0.797 s | 20.00/20 |
+| 10,000 | Entry | 1.158 | 65.73 | 0.0067 ms | 20.00/20 |
+
+=== SPEEDUP & RAM SAVINGS ===
+1,000 Speedup (Baseline / Entry): 18.6x | Peak RAM diff (Baseline - Entry): +5.16 MiB
+10,000 Speedup (Baseline / Entry): 423.5x | Peak RAM diff (Baseline - Entry): +66.00 MiB
+Secondary Python Heap Peak (tracemalloc on Entry): 1,000 = 4.52 MiB | 10,000 = 43.65 MiB
+
+=== TIME AFTER ONE UPDATE (DETAILS) ===
+Baseline 1,000 (reload + scan 1 question): 0.084 s (full-batch re-run: 4.676 s)
+Baseline 10,000 (reload + scan 1 question): 0.797 s (full-batch re-run: 490.365 s)
+Entry 1,000 Scenario A (Dispatch marshal): single=0.0196 ms | 100-iter avg=0.0069 ms | meta={'status': 'inserted', 'table': 'dispatch', 'bucket': "('TW', 'trip26344870def3', '2026-12-14')", 'records_touched': 7}
+Entry 1,000 Scenario B (Privacy forgot):   single=0.0139 ms | 100-iter avg=0.0064 ms | meta={'status': 'updated', 'table': 'notes', 'bucket': "('TW', 'U00803')", 'records_touched': 1}
+Entry 10,000 Scenario A (Dispatch marshal): single=0.0159 ms | 100-iter avg=0.0067 ms | meta={'status': 'inserted', 'table': 'dispatch', 'bucket': "('TW', 'tripc14414d4127f', '2026-12-14')", 'records_touched': 7}
+Entry 10,000 Scenario B (Privacy forgot):   single=0.0238 ms | 100-iter avg=0.0062 ms | meta={'status': 'updated', 'table': 'notes', 'bucket': "('TW', 'U03492')", 'records_touched': 1}
+
+=== DUPLICATE EVENT SAFETY PROOF ===
+1,000: dispatch=x98f18135cc95 (bucket_len=5), mail=x16ba2c7289cd (bucket_len=4) -> [DUPLICATE SAFETY TEST: PASS]
+10,000: dispatch=xd779e2b300fc (bucket_len=1), mail=x7b5fc5d61895 (bucket_len=4) -> [DUPLICATE SAFETY TEST: PASS]
+
+=== CHECK.PY OUTPUTS ===
+--- 1,000 Baseline ---
+1113/1113 complete | 0 missing
+identity 1113/1113 | passage 1113/1113 | decision 1113/1113 | note 1113/1113
+Correct groups 4452/4452 | 20.00/20
+PASS
+--- 1,000 Entry ---
+1113/1113 complete | 0 missing
+identity 1113/1113 | passage 1113/1113 | decision 1113/1113 | note 1113/1113
+Correct groups 4452/4452 | 20.00/20
+PASS
+--- 10,000 Baseline ---
+11125/11125 complete | 0 missing
+identity 11125/11125 | passage 11125/11125 | decision 11125/11125 | note 11125/11125
+Correct groups 44500/44500 | 20.00/20
+PASS
+--- 10,000 Entry ---
+11125/11125 complete | 0 missing
+identity 11125/11125 | passage 11125/11125 | decision 11125/11125 | note 11125/11125
+Correct groups 44500/44500 | 20.00/20
+PASS
