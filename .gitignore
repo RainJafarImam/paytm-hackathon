@@ -5,3 +5,14 @@ frontend/node_modules/
 frontend/dist/
 __pycache__/
 *.pyc
+
+# WorkElate Hackathon - Ignore static archives, raw input datasets, and scratch files
+*.zip
+WorkElate-Both-Participants/Renewal/
+WorkElate-Both-Participants/Mira/data/
+WorkElate-Both-Participants/Mira/practice/
+WorkElate-Both-Participants/Mira/pilot_base.jsonl
+WorkElate-Both-Participants/Mira/rollout_base.jsonl
+WorkElate-Both-Participants/Mira/tmp_judge_test/
+WorkElate-Both-Participants/Mira/tmp_out.jsonl
+WorkElate-Both-Participants/Mira/schema_sample.txt
